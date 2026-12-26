@@ -1,9 +1,15 @@
 import React from "react";
-import { Outlet, Navigate } from "react-router-dom";
+import { Outlet, Navigate, useLocation } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+
 const ProtectedRoute = () => {
-  let auth = localStorage.getItem("isLoggedIn");
-  return auth? <Outlet /> : <Navigate to='/signin' />;
+  const { user } = useAuth();
+  const location = useLocation();
+  return user ? (
+    <Outlet />
+  ) : (
+    <Navigate to="/signin" replace state={{ from: location.pathname }} />
+  );
 };
 
 export default ProtectedRoute;
-

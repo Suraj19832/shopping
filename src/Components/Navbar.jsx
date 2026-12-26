@@ -1,96 +1,102 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { GrCart } from "react-icons/gr";
-import { Link } from "react-router-dom";
 import { GiHamburgerMenu } from "react-icons/gi";
 import { RxCross1 } from "react-icons/rx";
-const Navbar = ({ cartData, name, setName }) => {
-  const [hamburger, setHamburger] = useState(false);
-  const toggleham = () =>{
-    setHamburger(!hamburger)
-  }
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { useCart } from "../context/CartContext";
+import { useAuth } from "../context/AuthContext";
+
+const mainLinks = [
+  { to: "/", label: "Home" },
+  { to: "/products", label: "All Products" },
+  { to: "/mens", label: "Mens" },
+  { to: "/about", label: "About" },
+];
+
+const linkClass = ({ isActive }) =>
+  `border-b-2 py-1 transition-colors hover:text-orange-600 ${
+    isActive ? "border-orange-500" : "border-transparent"
+  }`;
+
+const Navbar = () => {
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const { count } = useCart();
+  const { user } = useAuth();
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  const accountLinks = user
+    ? [{ to: "/profile", label: "Profile" }]
+    : [
+        { to: "/signin", label: "Sign In" },
+        { to: "/signup", label: "Sign Up" },
+      ];
+
+  const renderLinks = (links) =>
+    links.map(({ to, label }) => (
+      <NavLink
+        key={to}
+        to={to}
+        end
+        className={linkClass}
+        onClick={() => setOpen(false)}
+      >
+        {label}
+      </NavLink>
+    ));
+
   return (
-    <>
-      <div className="py-4 sm:px-4 px-2 sm:fixed fixed sm:top-0 top-0 sm:left-0 left-0 w-full z-50 bg-white border-b-2 border-[#dadada] ">
-        <div className="flex justify-between items-center font-semibold px-4 ">
-          <div>
-            <Link to="/">
-              <h1 className="font-extrabold sm:text-xl text-base cursor-pointer">
-                E-<span className="text-[orange] ">COMMERCE</span>
-              </h1>
-            </Link>
-          </div>
+    <header className="sticky top-0 z-50 border-b border-gray-200 bg-white font-semibold">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-3 sm:px-6">
+        <Link to="/" className="text-lg font-extrabold sm:text-xl">
+          E-<span className="text-orange-500">COMMERCE</span>
+        </Link>
 
-          {
-            hamburger ? (
-              <div className="flex flex-col z-10 top-0 right-0 bg-[#EE4266] w-[80%] h-screen items-center pt-14 list-none gap-16 text-xl absolute">
-          <RxCross1 className="absolute top-6 right-5" onClick={()=>setHamburger(!hamburger)}/>
-            <Link to="/" onClick={toggleham}>
-              <li>Home</li>
-            </Link>
-            <Link to="/products" onClick={toggleham}>
-              <li>All Products</li>
-            </Link>
-            <Link  to="/mens" onClick={toggleham}>
-              <li>Mens</li>
-            </Link>
-            <Link to="/womens" onClick={toggleham}>
-              <li>About</li>
-            </Link>
-            <div>
-            {name ? (
-                <Link to="/signup" onClick={toggleham}>
-                  <h1 onClick={() => setName(!name)}>Sign Up</h1>
-                </Link>
-              ) : (
-                <Link to="/signin" onClick={toggleham}>
-                  <h1 onClick={() => setName(!name)}>Sign In</h1>
-                </Link>
-              )}
-            </div>
-          </div>
-            ) : (
-              <div className="sm:flex hidden list-none gap-7 text-xl">
-            <Link to="/">
-              <li>Home</li>
-            </Link>
-            <Link to="/products">
-              <li>All Products</li>
-            </Link>
-            <Link to="/mens">
-              <li>Mens</li>
-            </Link>
-            <Link to="/womens">
-              <li>About</li>
-            </Link>
-          </div>
-            )
-          }
+        <nav aria-label="Main" className="hidden gap-7 md:flex">
+          {renderLinks(mainLinks)}
+        </nav>
 
-          <div className="flex text-xl gap-5 items-center cursor-pointer">
-            <GiHamburgerMenu size={25} className="sm:hidden block" onClick={()=>setHamburger(!hamburger)}/>
-            <div className="sm:block hidden">
-              {name ? (
-                <Link to="/signup">
-                  <h1 onClick={() => setName(!name)}>Sign Up</h1>
-                </Link>
-              ) : (
-                <Link to="/signin">
-                  <h1 onClick={() => setName(!name)}>Sign In</h1>
-                </Link>
-              )}
-            </div>
-            <Link to="/cartItems">
-              <GrCart size={25} className="relative " />
-              <p className="absolute bottom-8 sm:right-9 right-7 text-lg text-[orange]">
-                {cartData.length}
-              </p>
-            </Link>
-          </div>
+        <div className="flex items-center gap-5">
+          <nav aria-label="Account" className="hidden gap-5 md:flex">
+            {renderLinks(accountLinks)}
+          </nav>
+          <Link
+            to="/cartItems"
+            aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}
+            className="relative p-1"
+          >
+            <GrCart size={24} aria-hidden="true" />
+            {count > 0 && (
+              <span className="absolute -right-2 -top-1 min-w-[20px] rounded-full bg-orange-500 px-1 text-center text-xs leading-5 text-black">
+                {count}
+              </span>
+            )}
+          </Link>
+          <button
+            type="button"
+            className="p-1 md:hidden"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <RxCross1 size={24} /> : <GiHamburgerMenu size={24} />}
+          </button>
         </div>
       </div>
-    </>
+
+      {open && (
+        <nav
+          id="mobile-menu"
+          aria-label="Mobile"
+          className="absolute inset-x-0 top-full flex flex-col items-start gap-4 border-b border-gray-200 bg-white px-4 py-5 text-lg shadow-lg md:hidden"
+        >
+          {renderLinks([...mainLinks, ...accountLinks])}
+        </nav>
+      )}
+    </header>
   );
 };
 
 export default Navbar;
-

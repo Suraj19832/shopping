@@ -1,111 +1,134 @@
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
+import { Link } from "react-router-dom";
+import { BsArrowLeftCircleFill, BsArrowRightCircleFill } from "react-icons/bs";
 import Service from "./Service";
 import Gallery from "./Gallery";
-import { BsArrowLeftCircleFill, BsArrowRightCircleFill } from "react-icons/bs";
+import { fetchCatalog } from "../Services/api";
+import useAsync from "../hooks/useAsync";
+import useSlideshow from "../hooks/useSlideshow";
+import ProductGrid, { ProductGridSkeleton } from "../Components/ProductGrid";
+import ErrorMessage from "../Components/ErrorMessage";
+import { unsplash } from "../utils/images";
 
-const Home = () => {
-  const [slides, setSlides] = useState(0);
-  let images = [
-    [
-      "https://images.unsplash.com/photo-1441986300917-64674bd600d8?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    ],
-    [
-      "https://images.unsplash.com/photo-1553531889-56cc480ac5cb?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    ],
-    [
-      "https://images.unsplash.com/photo-1521335629791-ce4aec67dd15?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    ],
-    [
-      "https://images.unsplash.com/photo-1550344071-13ecada2a91d?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    ],
-    [
-      "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    ],
-  ];
-  const handlePlus = () => {
-    setSlides(slides === images.length - 1 ? 0 : slides + 1);
-  };
-  const handleMinus = () => {
-    setSlides(slides === 0 ? images.length - 1 : slides - 1);
-  };
-  useEffect(() => {
-    let sliders = setInterval(() => {
-      handlePlus();
-    }, 2000);
-    return () => clearInterval(sliders);
-  }, [slides]);
+const slides = [
+  "1441986300917-64674bd600d8",
+  "1553531889-56cc480ac5cb",
+  "1521335629791-ce4aec67dd15",
+  "1550344071-13ecada2a91d",
+  "1556905055-8f358a7a47b2",
+];
+
+const TopRated = () => {
+  const { status, data, retry } = useAsync(fetchCatalog);
+  const products = useMemo(
+    () =>
+      [...(data?.products ?? [])]
+        .sort((a, b) => b.rating - a.rating)
+        .slice(0, 4),
+    [data]
+  );
+
   return (
-    <div className="">
-      <div className="w-full object-left-top bg-center relative sm:mt-16 mt-14 mb-6">
-        <img
-          src="https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-          alt="banner"
-        />
+    <section>
+      <div className="mb-6 flex items-baseline justify-between">
+        <h2 className="text-2xl font-bold">Top rated</h2>
+        <Link to="/products?sort=rating" className="text-sm font-semibold underline">
+          See all
+        </Link>
       </div>
-      <div className="absolute sm:top-40 top-20 sm:left-10 left-5">
-        <h1 className="text-[red] sm:font-extrabold font-semibold sm:text-5xl text-lg">
-          Discover Your Next Adventure
-        </h1>
-        <p className="sm:font-semibold font-medium sm:text-3xl text-lg sm:mt-7 mt-10">
-          Shop Our Latest Arriaval And Unleash Style
-        </p>
+      {status === "loading" && <ProductGridSkeleton count={4} />}
+      {status === "error" && (
+        <ErrorMessage onRetry={retry}>We couldn't load the products.</ErrorMessage>
+      )}
+      {status === "success" && <ProductGrid products={products} />}
+    </section>
+  );
+};
+
+const Slideshow = () => {
+  const { index, next, previous } = useSlideshow(slides.length);
+  return (
+    <section aria-label="Store photos" className="relative">
+      <img
+        src={unsplash(slides[index], 1470)}
+        alt=""
+        className="h-56 w-full rounded-xl object-cover sm:h-[600px]"
+      />
+      <button
+        type="button"
+        aria-label="Previous photo"
+        onClick={previous}
+        className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white"
+      >
+        <BsArrowLeftCircleFill size={36} />
+      </button>
+      <button
+        type="button"
+        aria-label="Next photo"
+        onClick={next}
+        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white"
+      >
+        <BsArrowRightCircleFill size={36} />
+      </button>
+    </section>
+  );
+};
+
+const Home = () => (
+  <>
+    <section className="relative">
+      <img
+        src={unsplash("1483985988355-763728e1935b", 1470)}
+        alt=""
+        className="h-[26rem] w-full object-cover sm:h-[34rem]"
+      />
+      <div className="absolute inset-0 flex items-center bg-gradient-to-r from-black/75 to-black/10">
+        <div className="mx-auto w-full max-w-7xl px-4 text-white sm:px-6">
+          <h1 className="max-w-xl text-3xl font-extrabold sm:text-5xl">
+            Discover Your Next Adventure
+          </h1>
+          <p className="mt-4 max-w-md text-lg sm:text-2xl">
+            Shop our latest arrivals and unleash your style
+          </p>
+          <Link
+            to="/products"
+            className="mt-6 inline-block rounded-md bg-orange-500 px-6 py-3 font-semibold text-black transition-colors hover:bg-orange-400"
+          >
+            Shop now
+          </Link>
+        </div>
       </div>
+    </section>
+
+    <div className="page space-y-14">
       <Service />
-      <div className="w-full flex justify-center relative resize-none bg-center rounded-xl">
-        <img
-          src={images[slides]}
-          alt="sliding image"
-          className=" sm:h-[600px] w-11/12 bg-center rounded-xl"
-        />
-        <BsArrowLeftCircleFill
-          size={40}
-          className="absolute sm:top-[46%] top-[40%] sm:right-[48%] right-1 sm:rotate-0 rotate-180 sm:w-full w-7"
-          onClick={handleMinus}
-        />
-        <BsArrowRightCircleFill
-          size={40}
-          className="absolute sm:top-[46%] top-[40%] sm:left-[48%] left-1 sm:rotate-0 rotate-180 sm:w-full w-7"
-          onClick={handlePlus}
-        />
-      </div>
-      <section class="text-gray-600 body-font">
-        <div class="container px-5 sm:py-24 py-14 mx-auto flex flex-wrap">
-          <h2 class="sm:text-3xl text-2xl text-gray-900 font-medium title-font mb-2 md:w-2/5">
-            MEDAL WORTHY BRANDS TO BAG
-          </h2>
-          <div class="md:w-3/5 md:pl-6">
-            <p class="leading-relaxed text-base">
-              At E-Commerce you will find myriad options in smart formal shirts and
-              trousers, cool T-shirts and jeans, or kurta and pyjama
-              combinations for men. Wear your attitude with printed T-shirts.
-              Create the back-to-campus vibe with varsity T-shirts and
-              distressed jeans.
-            </p>
-            <div class="flex md:mt-4 mt-6">
-              <button class="inline-flex text-white bg-red-500 border-0 py-1 px-4 focus:outline-none hover:bg-red-600 rounded">
-                Button
-              </button>
-              <a class="text-red-500 inline-flex items-center ml-4">
-                Learn More
-                <svg
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  class="w-4 h-4 ml-2"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M5 12h14M12 5l7 7-7 7"></path>
-                </svg>
-              </a>
-            </div>
+      <TopRated />
+      <Slideshow />
+      <section className="grid gap-4 md:grid-cols-[2fr_3fr]">
+        <h2 className="text-2xl font-bold sm:text-3xl">
+          MEDAL WORTHY BRANDS TO BAG
+        </h2>
+        <div>
+          <p className="leading-relaxed text-gray-700">
+            At E-Commerce you will find myriad options in smart formal shirts
+            and trousers, cool T-shirts and jeans, or kurta and pyjama
+            combinations for men. Wear your attitude with printed T-shirts.
+            Create the back-to-campus vibe with varsity T-shirts and distressed
+            jeans.
+          </p>
+          <div className="mt-5 flex gap-3">
+            <Link to="/mens" className="btn-primary">
+              Shop mens
+            </Link>
+            <Link to="/about" className="btn-secondary">
+              Learn more
+            </Link>
           </div>
         </div>
       </section>
       <Gallery />
     </div>
-  );
-};
+  </>
+);
 
 export default Home;

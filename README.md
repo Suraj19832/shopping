@@ -1,6 +1,19 @@
-# Getting Started with Create React App
+# E-Commerce
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A demo storefront built with React, React Router and Tailwind CSS. Products come
+from the [DummyJSON](https://dummyjson.com) API.
+
+The cart, account and orders are stored in the browser's `localStorage`. There is
+no backend: passwords are saved in plain text and no payment is taken, so don't
+use it with real user data.
+
+## Project layout
+
+- `src/Pages`: one component per route
+- `src/Components`: shared UI, sign-in/sign-up and profile
+- `src/context`: cart and account state
+- `src/Services`: API client and route guard
+- `src/hooks`, `src/utils`: forms, data loading, validation, storage, formatting
 
 ## Available Scripts
 

@@ -1,235 +1,141 @@
-import React from "react";
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import Button from "@mui/material/Button";
-import Grid from "@mui/material/Grid";
-import { useNavigate } from "react-router-dom";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import useForm from "../hooks/useForm";
+import FormField from "./FormField";
+import CategoryTile from "./CategoryTile";
+import { getOrders } from "../utils/orders";
+import { formatPrice } from "../utils/format";
+
+const popularCategories = [
+  { title: "Bags", category: "womens-bags", image: "1536588975365-208954f69347" },
+  { title: "Smartphones", category: "smartphones", image: "1501808503570-36559610f95e" },
+  { title: "Fragrances", category: "fragrances", image: "1523293182086-7651a899d37f" },
+  { title: "Watches", category: "mens-watches", image: "1542496658-e33a6d0d50f6" },
+];
+
+const EditProfile = ({ user, onDone }) => {
+  const { updateProfile } = useAuth();
+  const { fieldProps, handleSubmit } = useForm({
+    firstName: user.firstName ?? "",
+    lastName: user.lastName ?? "",
+    phone: user.phone ?? "",
+    address: user.address ?? "",
+  });
+
+  return (
+    <form
+      noValidate
+      className="max-w-md space-y-4"
+      onSubmit={handleSubmit((values) => {
+        updateProfile(values);
+        onDone();
+      })}
+    >
+      <FormField label="First name" autoComplete="given-name" {...fieldProps("firstName")} />
+      <FormField label="Last name" autoComplete="family-name" {...fieldProps("lastName")} />
+      <FormField label="Phone" type="tel" autoComplete="tel" {...fieldProps("phone")} />
+      <FormField label="Address" autoComplete="street-address" {...fieldProps("address")} />
+      <div className="flex gap-3">
+        <button type="submit" className="btn-primary">Save</button>
+        <button type="button" className="btn-secondary" onClick={onDone}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+};
 
 const Profile = () => {
-  let navigate = useNavigate()
-  const handleLogOut = () =>{
-    localStorage.removeItem("isLoggedIn");
-    navigate('/signin')
-  }
-  let userData = JSON.parse(localStorage.getItem("user"));
+  const { user, signOut } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const orders = getOrders(user.email);
+  const initials = `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}`;
+
   return (
-    <Box sx={{ flexGrow: 1, mt: 14 }}>
-      <Button
-        variant="contained"
-        color="primary"
-        sx={{ position: "absolute", right: 25, background: "brown" }}
-        size="medium"
-        onClick={handleLogOut}
-      >
-        Log Out
-      </Button>
-      <Grid container spacing={2}>
-        <Grid item xs={12} md={6}>
-          <Box
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              mt: 2,
-            }}
-          >
-            <img
-              src="https://cdn.pixabay.com/photo/2015/03/04/22/35/avatar-659651_1280.png"
-              alt="Profile"
-              style={{ width: 100, height: 100, borderRadius: "50%" }}
-            />
-            <Typography variant="h6" sx={{ mt: 1 }}>
-              {userData.firstName + " " + userData.lastName}
-            </Typography>
-            <Typography variant="body1" sx={{ mt: 1 }}>
-              Email: {userData.email}
-            </Typography>
-          </Box>
-        </Grid>
-        <Grid item xs={12} md={6}>
-          <Box
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              mt: 2,
-            }}
-          >
-            <Typography variant="h6">User Details</Typography>
-            <Typography variant="body1" sx={{ mt: 1 }}>
-              Age: 22
-            </Typography>
-            <Typography variant="body1" sx={{ mt: 1 }}>
-              Gender : Male
-            </Typography>
-            <Typography variant="body1" sx={{ mt: 1 }}>
-              Address: Purulia, West Bengal
-            </Typography>
-            <Button
-              variant="contained"
-              color="primary"
-              sx={{ mt: 2 }}
-              size="medium"
+    <div className="page">
+      <div className="mb-8 flex flex-wrap items-center gap-4">
+        <div
+          aria-hidden="true"
+          className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-500 text-xl font-bold uppercase"
+        >
+          {initials}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-bold">
+            {user.firstName} {user.lastName}
+          </h1>
+          <p className="break-words text-gray-600">{user.email}</p>
+        </div>
+        <button type="button" className="btn-secondary" onClick={signOut}>
+          Log Out
+        </button>
+      </div>
+
+      <section className="mb-12">
+        <h2 className="mb-4 text-xl font-bold">Your details</h2>
+        {editing ? (
+          <EditProfile user={user} onDone={() => setEditing(false)} />
+        ) : (
+          <>
+            <dl className="mb-4 grid max-w-md grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+              <dt className="text-gray-600">Phone</dt>
+              <dd>{user.phone || "Not added"}</dd>
+              <dt className="text-gray-600">Address</dt>
+              <dd>{user.address || "Not added"}</dd>
+            </dl>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setEditing(true)}
             >
               Edit Profile
-            </Button>
-          </Box>
-        </Grid>
-      </Grid>
-      <section class="text-gray-600 body-font">
-        <div class="container px-5 py-24 mx-auto">
-          <Typography variant="h6" sx={{ marginBottom: 5, fontWeight: 800 }}>
-            Most Viewed
-          </Typography>
-          <div class="flex flex-wrap -m-4">
-            <div class="lg:w-1/4 md:w-1/2 p-4 w-full">
-              <a class="block relative h-48 rounded overflow-hidden">
-                <img
-                  alt="ecommerce"
-                  class="object-cover object-center w-full h-full block"
-                  src="https://images.unsplash.com/photo-1536588975365-208954f69347?q=80&w=1374&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                />
-              </a>
-              <div class="mt-4">
-                <h3 class="text-gray-500 text-xs tracking-widest title-font mb-1">
-                  Bag-Packs
-                </h3>
-                <h2 class="text-gray-900 title-font text-lg font-medium">
-                  Soft-Cort
-                </h2>
-                <p class="mt-1">$16.00</p>
-              </div>
-            </div>
-            <div class="lg:w-1/4 md:w-1/2 p-4 w-full">
-              <a class="block relative h-48 rounded overflow-hidden">
-                <img
-                  alt="ecommerce"
-                  class="object-cover object-center w-full h-full block"
-                  src="https://images.unsplash.com/photo-1501808503570-36559610f95e?q=80&w=1371&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                />
-              </a>
-              <div class="mt-4">
-                <h3 class="text-gray-500 text-xs tracking-widest title-font mb-1">
-                  Smart-Phones
-                </h3>
-                <h2 class="text-gray-900 title-font text-lg font-medium">
-                  Galaxy Mobiles
-                </h2>
-                <p class="mt-1">$21.15</p>
-              </div>
-            </div>
-            <div class="lg:w-1/4 md:w-1/2 p-4 w-full">
-              <a class="block relative h-48 rounded overflow-hidden">
-                <img
-                  alt="ecommerce"
-                  class="object-cover object-center w-full h-full block"
-                  src="https://images.unsplash.com/photo-1523293182086-7651a899d37f?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                />
-              </a>
-              <div class="mt-4">
-                <h3 class="text-gray-500 text-xs tracking-widest title-font mb-1">
-                  Perfumes
-                </h3>
-                <h2 class="text-gray-900 title-font text-lg font-medium">
-                  Neptune
-                </h2>
-                <p class="mt-1">$12.00</p>
-              </div>
-            </div>
-            <div class="lg:w-1/4 md:w-1/2 p-4 w-full">
-              <a class="block relative h-48 rounded overflow-hidden">
-                <img
-                  alt="ecommerce"
-                  class="object-cover object-center w-full h-full block"
-                  src="https://images.unsplash.com/photo-1605733160314-4fc7dac4bb16?q=80&w=1490&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                />
-              </a>
-              <div class="mt-4">
-                <h3 class="text-gray-500 text-xs tracking-widest title-font mb-1">
-                  Boots
-                </h3>
-                <h2 class="text-gray-900 title-font text-lg font-medium">
-                  The 400 Blows
-                </h2>
-                <p class="mt-1">$18.40</p>
-              </div>
-            </div>
-            <div class="lg:w-1/4 md:w-1/2 p-4 w-full">
-              <a class="block relative h-48 rounded overflow-hidden">
-                <img
-                  alt="ecommerce"
-                  class="object-cover object-bottom w-full h-full block"
-                  src="https://images.unsplash.com/photo-1562687848-c1664eff566d?q=80&w=1374&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                />
-              </a>
-              <div class="mt-4">
-                <h3 class="text-gray-500 text-xs tracking-widest title-font mb-1">
-                  Sandals
-                </h3>
-                <h2 class="text-gray-900 title-font text-lg font-medium">
-                  Walkers
-                </h2>
-                <p class="mt-1">$16.00</p>
-              </div>
-            </div>
-            <div class="lg:w-1/4 md:w-1/2 p-4 w-full">
-              <a class="block relative h-48 rounded overflow-hidden">
-                <img
-                  alt="ecommerce"
-                  class="object-cover object-center w-full h-full block"
-                  src="https://images.unsplash.com/photo-1542496658-e33a6d0d50f6?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                />
-              </a>
-              <div class="mt-4">
-                <h3 class="text-gray-500 text-xs tracking-widest title-font mb-1">
-                  Watches
-                </h3>
-                <h2 class="text-gray-900 title-font text-lg font-medium">
-                  Fossil
-                </h2>
-                <p class="mt-1">$21.15</p>
-              </div>
-            </div>
-            <div class="lg:w-1/4 md:w-1/2 p-4 w-full">
-              <a class="block relative h-48 rounded overflow-hidden">
-                <img
-                  alt="ecommerce"
-                  class="object-cover object-center w-full h-full block"
-                  src="https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?q=80&w=1527&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                />
-              </a>
-              <div class="mt-4">
-                <h3 class="text-gray-500 text-xs tracking-widest title-font mb-1">
-                  Smart-Watch
-                </h3>
-                <h2 class="text-gray-900 title-font text-lg font-medium">
-                  Neptune
-                </h2>
-                <p class="mt-1">$12.00</p>
-              </div>
-            </div>
-            <div class="lg:w-1/4 md:w-1/2 p-4 w-full">
-              <a class="block relative h-48 rounded overflow-hidden">
-                <img
-                  alt="ecommerce"
-                  class="object-cover object-center w-full h-full block"
-                  src="https://images.unsplash.com/photo-1605516384564-6e30d6b4f235?q=80&w=1374&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                />
-              </a>
-              <div class="mt-4">
-                <h3 class="text-gray-500 text-xs tracking-widest title-font mb-1">
-                  Shirts
-                </h3>
-                <h2 class="text-gray-900 title-font text-lg font-medium">
-                  The 400 Blows
-                </h2>
-                <p class="mt-1">$18.40</p>
-              </div>
-            </div>
-          </div>
+            </button>
+          </>
+        )}
+      </section>
+
+      <section className="mb-12">
+        <h2 className="mb-4 text-xl font-bold">Your orders</h2>
+        {orders.length === 0 ? (
+          <p className="text-gray-600">
+            No orders yet.{" "}
+            <Link to="/products" className="font-semibold text-black underline">
+              Start shopping
+            </Link>
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {orders.map((order) => (
+              <li key={order.id} className="rounded-lg border border-gray-200 p-4">
+                <div className="flex flex-wrap justify-between gap-2 font-semibold">
+                  <span>Order {order.id}</span>
+                  <span>{formatPrice(order.total)}</span>
+                </div>
+                <p className="mt-1 text-sm text-gray-600">
+                  {new Date(order.placedAt).toLocaleDateString("en-IN", {
+                    dateStyle: "medium",
+                  })}
+                  {" · "}
+                  {order.items
+                    .map((item) => `${item.title} × ${item.quantity}`)
+                    .join(", ")}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-xl font-bold">Popular categories</h2>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {popularCategories.map((item) => (
+            <CategoryTile key={item.category} {...item} />
+          ))}
         </div>
       </section>
-    </Box>
+    </div>
   );
 };
 
